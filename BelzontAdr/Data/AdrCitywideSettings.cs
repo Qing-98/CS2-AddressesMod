@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Xml.Serialization;
+using Unity.Mathematics;
 
 namespace BelzontAdr
 {
@@ -113,7 +114,43 @@ namespace BelzontAdr
         private const uint CURRENT_VERSION = 0;
         public AdrRoadPrefixRule FallbackRule { get; set; } = new() { formatPattern = "{name}" };
         public List<AdrRoadPrefixRule> AdditionalRules { get; set; } = new();
-        public AdrRoadPrefixRule GetFirstApplicable(RoadData roadData, bool fullBridge) => AdditionalRules.FirstOrDefault(x => x.IsApplicable(roadData, fullBridge)) ?? FallbackRule;
+        public AdrRoadPrefixRule GetFirstApplicable(RoadData roadData, bool fullBridge, uint? randomSeed = null)
+        {
+            if (randomSeed is null)
+            {
+                return AdditionalRules.FirstOrDefault(x => x.IsApplicable(roadData, fullBridge)) ?? FallbackRule;
+            }
+
+            AdrRoadPrefixRule firstMatch = null;
+            List<AdrRoadPrefixRule> matches = null;
+            for (int i = 0; i < AdditionalRules.Count; i++)
+            {
+                var rule = AdditionalRules[i];
+                if (!rule.IsApplicable(roadData, fullBridge))
+                {
+                    continue;
+                }
+
+                if (firstMatch == null)
+                {
+                    firstMatch = rule;
+                    continue;
+                }
+
+                matches ??= new List<AdrRoadPrefixRule> { firstMatch };
+                matches.Add(rule);
+            }
+
+            if (matches == null)
+            {
+                return firstMatch ?? FallbackRule;
+            }
+
+            var seed = randomSeed.Value == 0 ? 1u : randomSeed.Value;
+            var rng = Random.CreateFromIndex(seed);
+            var index = rng.NextInt(matches.Count);
+            return matches[index];
+        }
 
         public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
         {

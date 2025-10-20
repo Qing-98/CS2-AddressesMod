@@ -384,7 +384,9 @@ namespace BelzontAdr
                 }
             }
 
-            format = adrMainSystem.CurrentCitySettings.roadPrefixSetting.GetFirstApplicable(roadData, fullBridge).FormatPattern;
+            var randomizationData = GetAdrLocData(entity, allowNull: true);
+            var prefixSeed = randomizationData?.SeedIdentifier;
+            format = adrMainSystem.CurrentCitySettings.roadPrefixSetting.GetFirstApplicable(roadData, fullBridge, prefixSeed).FormatPattern;
 
             name = GetFromList(roadsNamesList, entity, allowNull: true);
             return false;
